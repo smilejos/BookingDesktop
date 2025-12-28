@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oikid Booking Rush</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <div id="app">
+    <div class="app">
+      <header>
+        <h1>🎓 Oikid Booking Rush</h1>
+        <p class="status">Status: <span id="status">idle</span></p>
+        <p class="message" id="message"></p>
+      </header>
+
+      <main>
+        <section class="auth-section">
+          <h2>🔐 Authentication</h2>
+          <div class="button-group">
+            <button onclick="handleQuickLogin()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+              🚀 Quick Login (Saved Credentials)
+            </button>
+            <button onclick="handleManualLogin()">Manual Login</button>
+          </div>
+          <div class="auto-login-form">
+            <input type="email" id="email-input" placeholder="Email" />
+            <input type="password" id="password-input" placeholder="Password (only needed first time)" />
+            <button onclick="handleAutoLogin()">Save & Login</button>
+            <button onclick="handleClearCredentials()" style="background: #e74c3c;">Clear Saved Credentials</button>
+          </div>
+          <p style="font-size: 12px; color: #666; margin-top: 10px;">
+            💡 After first login, use "Quick Login" button - no password needed!
+          </p>
+        </section>
+
+        <section class="teachers-section">
+          <h2>👨‍🏫 Teachers</h2>
+          <button onclick="handleFetchTeachers()">Fetch Teachers</button>
+          <div class="selected-teachers">
+            <h3>Selected Teachers: <span id="teacher-count">0</span></h3>
+            <div id="selected-teacher-list"></div>
+          </div>
+          <div class="teacher-list" id="teacher-list"></div>
+        </section>
+
+        <section class="timeslots-section">
+          <h2>⏰ Time Slots</h2>
+          <p style="font-size: 14px; color: #666; margin-bottom: 10px;">
+            Click on time slots to select/deselect. Selected slots will be starred ⭐
+          </p>
+          <div class="calendar-container">
+            <table class="weekly-calendar">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Mon</th>
+                  <th>Tue</th>
+                  <th>Wed</th>
+                  <th>Thu</th>
+                  <th>Fri</th>
+                  <th>Sat</th>
+                  <th>Sun</th>
+                </tr>
+              </thead>
+              <tbody id="calendar-body">
+                <!-- Generated dynamically -->
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top: 10px; font-size: 12px; color: #666;">
+            Selected: <span id="selected-count">0</span> time slots
+          </div>
+        </section>
+
+        <section class="config-section">
+          <h2>⚙️ Configuration</h2>
+          <button onclick="handleSaveConfig()">Save Configuration</button>
+          <div class="config-display">
+            <p>Teachers: <span id="config-teachers">0</span></p>
+            <p>Timeslots: <span id="config-timeslots">0</span></p>
+            <p>Max Classes: <span id="config-max">3</span></p>
+          </div>
+        </section>
+
+        <section class="rush-section">
+          <h2>🚀 Booking Rush</h2>
+          
+          <div class="week-selection">
+            <h3>📅 Select Target Week</h3>
+            <div id="week-selector"></div>
+          </div>
+          
+          <button class="rush-button" onclick="handleStartRush()">Start Rush Now</button>
+          <div class="schedule-controls">
+            <button onclick="handleEnableAutoSchedule()">Enable Auto-Schedule</button>
+            <button onclick="handleDisableAutoSchedule()">Disable Auto-Schedule</button>
+          </div>
+          <p style="font-size: 12px; color: #666; margin-top: 10px;">
+            💡 Auto-schedule will run every Monday at 12:00 PM for next week
+          </p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let config = null;
+    let teachers = [];
+    let selectedTeachers = [];
+    let timeslots = [];
+    let savedEmail = '';
+    let selectedWeek = 'current'; // 'current' or 'next'
+
+    function calculateWeekRanges() {
+      const now = new Date();
+      const dayOfWeek = now.getDay(); // 0=Sun, 1=Mon, etc.
+      
+      // Calculate current week (Monday to Sunday)
+      const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // Sunday needs special handling
+      const currentMonday = new Date(now);
+      currentMonday.setDate(now.getDate() + daysToMonday);
+      currentMonday.setHours(0, 0, 0, 0);
+      
+      const currentSunday = new Date(currentMonday);
+      currentSunday.setDate(currentMonday.getDate() + 6);
+      
+      // Calculate next week
+      const nextMonday = new Date(currentMonday);
+      nextMonday.setDate(currentMonday.getDate() + 7);
+      
+      const nextSunday = new Date(nextMonday);
+      nextSunday.setDate(nextMonday.getDate() + 6);
+      
+      // Calculate next-next week
+      const nextNextMonday = new Date(currentMonday);
+      nextNextMonday.setDate(currentMonday.getDate() + 14);
+      
+      const nextNextSunday = new Date(nextNextMonday);
+      nextNextSunday.setDate(nextNextMonday.getDate() + 6);
+      
+      return {
+        current: {
+          monday: currentMonday,
+          sunday: currentSunday,
+          label: formatDateRange(currentMonday, currentSunday)
+        },
+        next: {
+          monday: nextMonday,
+          sunday: nextSunday,
+          label: formatDateRange(nextMonday, nextSunday)
+        },
+        nextNext: {
+          monday: nextNextMonday,
+          sunday: nextNextSunday,
+          label: formatDateRange(nextNextMonday, nextNextSunday)
+        }
+      };
+    }
+    
+    function formatDateRange(start, end) {
+      const options = { month: '2-digit', day: '2-digit' };
+      return `${start.toLocaleDateString('en-US', options)} - ${end.toLocaleDateString('en-US', options)}`;
+    }
+    
+    function renderWeekSelector() {
+      const weeks = calculateWeekRanges();
+      const container = document.getElementById('week-selector');
+      
+      let html = '<div class="week-options">';
+      
+      // Current week option
+      html += `
+        <div class="week-option ${selectedWeek === 'current' ? 'selected' : ''}" 
+             onclick="selectWeek('current')">
+          <input type="radio" name="week" value="current" ${selectedWeek === 'current' ? 'checked' : ''}>
+          <div class="week-info">
+            <strong>Current Week</strong>
+            <span>${weeks.current.label}</span>
+          </div>
+        </div>
+      `;
+      
+      // Next week option
+      html += `
+        <div class="week-option ${selectedWeek === 'next' ? 'selected' : ''}" 
+             onclick="selectWeek('next')">
+          <input type="radio" name="week" value="next" ${selectedWeek === 'next' ? 'checked' : ''}>
+          <div class="week-info">
+            <strong>Next Week</strong>
+            <span>${weeks.next.label}</span>
+          </div>
+        </div>
+      `;
+      
+      // Next-Next week option
+      html += `
+        <div class="week-option ${selectedWeek === 'nextNext' ? 'selected' : ''}" 
+             onclick="selectWeek('nextNext')">
+          <input type="radio" name="week" value="nextNext" ${selectedWeek === 'nextNext' ? 'checked' : ''}>
+          <div class="week-info">
+            <strong>Week After Next</strong>
+            <span>${weeks.nextNext.label}</span>
+          </div>
+        </div>
+      `;
+      
+      html += '</div>';
+      
+      container.innerHTML = html;
+    }
+    
+    function selectWeek(week) {
+      selectedWeek = week;
+      renderWeekSelector();
+      
+      const weeks = calculateWeekRanges();
+      const weekLabel = week === 'current' ? weeks.current.label : 
+                       week === 'next' ? weeks.next.label : 
+                       weeks.nextNext.label;
+      setMessage(`Selected: ${weekLabel}`);
+    }
+
+    async function loadConfig() {
+      try {
+        config = await window.api.getConfig();
+        selectedTeachers = config.favoriteTeachers || [];
+        timeslots = config.favoriteTimeSlots || [];
+        
+        // Load saved email if exists
+        const email = await window.api.getSavedEmail();
+        if (email) {
+          savedEmail = email;
+          document.getElementById('email-input').value = email;
+          document.getElementById('email-input').disabled = true; // Disable since it's saved
+          setMessage('Credentials saved. Click Auto Login to login automatically.');
+        }
+        
+        renderWeekSelector(); // Render week selector
+        updateUI();
+        setMessage('Configuration loaded successfully');
+      } catch (error) {
+        setMessage('Failed to load config: ' + error.message);
+      }
+    }
+
+    function setStatus(status) {
+      document.getElementById('status').textContent = status;
+    }
+
+    function setMessage(message) {
+      const msgEl = document.getElementById('message');
+      msgEl.textContent = message;
+      msgEl.style.display = message ? 'block' : 'none';
+    }
+
+    function updateUI() {
+      document.getElementById('teacher-count').textContent = selectedTeachers.length;
+      document.getElementById('config-teachers').textContent = selectedTeachers.length;
+      document.getElementById('config-timeslots').textContent = timeslots.length;
+      document.getElementById('selected-count').textContent = timeslots.length;
+      
+      if (config) {
+        document.getElementById('config-max').textContent = config.rushSettings.maxClassesToBook;
+      }
+
+      renderSelectedTeachers();
+      renderWeeklyCalendar();
+      renderTeacherList();
+    }
+    
+    function generateTimeSlots() {
+      const times = [];
+      // From 6:00 AM to 11:30 PM in 30-minute increments
+      for (let hour = 6; hour < 24; hour++) {
+        times.push(`${String(hour).padStart(2, '0')}:00`);
+        times.push(`${String(hour).padStart(2, '0')}:30`);
+      }
+      return times;
+    }
+    
+    function renderWeeklyCalendar() {
+      const calendarBody = document.getElementById('calendar-body');
+      const times = generateTimeSlots();
+      const weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      
+      calendarBody.innerHTML = times.map(time => {
+        return `
+          <tr>
+            <td class="time-cell">${time}</td>
+            ${weekdays.map(day => {
+              const slot = `${day}|${time}`;
+              const isSelected = timeslots.includes(slot);
+              return `
+                <td class="slot-cell ${isSelected ? 'selected' : ''}" 
+                    onclick="toggleTimeSlot('${slot}')"
+                    title="${day.toUpperCase()} ${time}">
+                  ${isSelected ? '⭐' : ''}
+                </td>
+              `;
+            }).join('')}
+          </tr>
+        `;
+      }).join('');
+    }
+    
+    function toggleTimeSlot(slot) {
+      const index = timeslots.indexOf(slot);
+      if (index > -1) {
+        timeslots.splice(index, 1);
+      } else {
+        timeslots.push(slot);
+      }
+      updateUI();
+    }
+
+    function renderSelectedTeachers() {
+      const container = document.getElementById('selected-teacher-list');
+      container.innerHTML = selectedTeachers.map(id => 
+        `<span class="teacher-badge">${id} <button onclick="toggleTeacher('${id}')">×</button></span>`
+      ).join('');
+    }
+
+    function renderTeacherList() {
+      const container = document.getElementById('teacher-list');
+      container.innerHTML = teachers.slice(0, 20).map(teacher => `
+        <div class="teacher-item">
+          <input type="checkbox" ${selectedTeachers.includes(teacher.id) ? 'checked' : ''} 
+                 onchange="toggleTeacher('${teacher.id}')">
+          <span>${teacher.name} (ID: ${teacher.id})</span>
+        </div>
+      `).join('');
+    }
+
+    async function handleManualLogin() {
+      setStatus('logging-in');
+      setMessage('Please complete login in the browser window...');
+      try {
+        await window.api.loginManual();
+        setStatus('logged-in');
+        setMessage('Login successful!');
+      } catch (error) {
+        setStatus('error');
+        setMessage('Login failed: ' + error.message);
+      }
+    }
+
+    async function handleQuickLogin() {
+      if (!savedEmail) {
+        setMessage('No saved credentials. Please login with email and password first.');
+        return;
+      }
+
+      setStatus('logging-in');
+      setMessage('Quick login with saved credentials...');
+      try {
+        // Just pass empty password, auth-manager will load from keytar
+        await window.api.loginAuto({ email: savedEmail, password: '' });
+        setStatus('logged-in');
+        setMessage('Quick login successful!');
+      } catch (error) {
+        setStatus('error');
+        setMessage('Quick login failed: ' + error.message + ' - Please re-enter password.');
+        document.getElementById('email-input').disabled = false;
+      }
+    }
+    
+    async function handleAutoLogin() {
+      const email = document.getElementById('email-input').value;
+      const password = document.getElementById('password-input').value;
+      
+      if (!email || !password) {
+        setMessage('Please enter both email and password');
+        return;
+      }
+
+      setStatus('logging-in');
+      setMessage('Logging in...');
+      try {
+        await window.api.loginAuto({ email, password });
+        setStatus('logged-in');
+        savedEmail = email;
+        document.getElementById('email-input').disabled = true;
+        document.getElementById('password-input').value = ''; // Clear password from UI
+        setMessage('Auto-login successful! Credentials saved for next time.');
+      } catch (error) {
+        setStatus('error');
+        setMessage('Auto-login failed: ' + error.message);
+      }
+    }
+    
+    async function handleClearCredentials() {
+      if (confirm('Clear saved credentials?')) {
+        try {
+          await window.api.clearCredentials();
+          savedEmail = '';
+          document.getElementById('email-input').value = '';
+          document.getElementById('email-input').disabled = false;
+          document.getElementById('password-input').value = '';
+          setMessage('Credentials cleared. Please login again.');
+        } catch (error) {
+          setMessage('Failed to clear credentials: ' + error.message);
+        }
+      }
+    }
+
+    async function handleFetchTeachers() {
+      setMessage('Fetching teachers...');
+      try {
+        teachers = await window.api.fetchTeachers();
+        setMessage(`Found ${teachers.length} teachers`);
+        renderTeacherList();
+      } catch (error) {
+        setMessage('Failed to fetch teachers: ' + error.message);
+      }
+    }
+
+    function toggleTeacher(teacherId) {
+      const index = selectedTeachers.indexOf(teacherId);
+      if (index > -1) {
+        selectedTeachers.splice(index, 1);
+      } else {
+        selectedTeachers.push(teacherId);
+      }
+      updateUI();
+    }
+
+    async function handleSaveConfig() {
+      try {
+        const newConfig = {
+          ...config,
+          favoriteTeachers: selectedTeachers,
+          favoriteTimeSlots: timeslots
+        };
+        await window.api.saveConfig(newConfig);
+        config = newConfig;
+        setMessage('Configuration saved successfully!');
+      } catch (error) {
+        setMessage('Failed to save config: ' + error.message);
+      }
+    }
+
+    async function handleStartRush() {
+      if (!selectedTeachers.length || !timeslots.length) {
+        setMessage('Please select at least one teacher and one timeslot');
+        return;
+      }
+      
+      const weeks = calculateWeekRanges();
+      const weekInfo = selectedWeek === 'current' ? weeks.current : 
+                      selectedWeek === 'next' ? weeks.next : 
+                      weeks.nextNext;
+      
+      const weekName = selectedWeek === 'current' ? 'Current' :
+                      selectedWeek === 'next' ? 'Next' :
+                      'Week After Next';
+      
+      if (!confirm(`Start booking rush for ${weekName} week (${weekInfo.label})?`)) {
+        return;
+      }
+      
+      setStatus('rushing');
+      setMessage('Starting booking rush...');
+      try {
+        const results = await window.api.startRush(selectedWeek);
+        setStatus('complete');
+        setMessage(`Rush complete! Success: ${results.success}, Failed: ${results.failed}, Time: ${results.totalTime}ms`);
+      } catch (error) {
+        setStatus('error');
+        setMessage('Rush failed: ' + error.message);
+      }
+    }
+
+    async function handleEnableAutoSchedule() {
+      try {
+        await window.api.enableAutoSchedule();
+        setMessage('Auto-schedule enabled: Every Monday at 11:50 AM');
+      } catch (error) {
+        setMessage('Failed to enable auto-schedule: ' + error.message);
+      }
+    }
+
+    async function handleDisableAutoSchedule() {
+      try {
+        await window.api.disableAutoSchedule();
+        setMessage('Auto-schedule disabled');
+      } catch (error) {
+        setMessage('Failed to disable auto-schedule: ' + error.message);
+      }
+    }
+
+    // Initialize when page loads
+    window.addEventListener('DOMContentLoaded', () => {
+      loadConfig();
+    });
+  </script>
+</body>
+</html>

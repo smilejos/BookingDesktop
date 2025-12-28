@@ -1,0 +1,399 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #f5f5f5;
+  color: #333;
+}
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 30px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+header h1 {
+  margin-bottom: 10px;
+}
+
+.status {
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.message {
+  margin-top: 10px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+}
+
+main {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+section {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+section h2 {
+  margin-bottom: 15px;
+  color: #667eea;
+  border-bottom: 2px solid #667eea;
+  padding-bottom: 10px;
+}
+
+button {
+  background: #667eea;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  margin: 5px;
+}
+
+button:hover {
+  background: #5568d3;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+.rush-button {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  font-size: 18px;
+  padding: 15px 30px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.rush-button:hover {
+  background: linear-gradient(135deg, #e082ea 0%, #e4465b 100%);
+}
+
+input[type="email"],
+input[type="password"],
+input[type="time"],
+select {
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 14px;
+  margin: 5px;
+  width: calc(100% - 10px);
+}
+
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.auto-login-form {
+  margin-top: 15px;
+  display: flex;
+  flex-direction: column;
+}
+
+.teacher-list {
+  max-height: 300px;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+
+.teacher-item {
+  padding: 8px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.teacher-item:hover {
+  background: #f9f9f9;
+}
+
+.teacher-badge,
+.timeslot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #e8eaf6;
+  color: #3f51b5;
+  padding: 5px 10px;
+  border-radius: 15px;
+  margin: 5px;
+  font-size: 12px;
+}
+
+.teacher-badge button,
+.timeslot-badge button {
+  background: transparent;
+  color: #f44336;
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.selected-teachers,
+.timeslot-list {
+  margin-top: 10px;
+  min-height: 50px;
+}
+
+.timeslot-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.timeslot-form select,
+.timeslot-form input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.config-display {
+  margin-top: 15px;
+  padding: 15px;
+  background: #f9f9f9;
+  border-radius: 5px;
+}
+
+.config-display p {
+  margin: 5px 0;
+}
+
+.schedule-controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  font-size: 24px;
+  color: #667eea;
+}
+
+.rush-section {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 768px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Weekly Calendar Styles */
+.calendar-container {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 600px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: white;
+}
+
+.weekly-calendar {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.weekly-calendar thead {
+  position: sticky;
+  top: 0;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  z-index: 10;
+}
+
+.weekly-calendar th {
+  padding: 12px 8px;
+  text-align: center;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.weekly-calendar tbody tr:nth-child(even) {
+  background: #f9f9f9;
+}
+
+.weekly-calendar tbody tr:hover {
+  background: #f0f0f0;
+}
+
+.time-cell {
+  padding: 8px 12px;
+  font-weight: 600;
+  color: #667eea;
+  background: #f5f5f5;
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  border-right: 2px solid #ddd;
+  white-space: nowrap;
+}
+
+.slot-cell {
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid #eee;
+  min-width: 60px;
+}
+
+.slot-cell:hover {
+  background: #e8eaf6;
+  transform: scale(1.05);
+}
+
+.slot-cell.selected {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.slot-cell.selected:hover {
+  background: linear-gradient(135deg, #5568d3 0%, #653a91 100%);
+}
+
+.timeslots-section {
+  grid-column: 1 / -1;
+}
+
+/* Responsive calendar */
+@media (max-width: 1024px) {
+  .weekly-calendar {
+    font-size: 11px;
+  }
+  
+  .slot-cell {
+    min-width: 50px;
+    padding: 10px 4px;
+  }
+  
+  .time-cell {
+    padding: 8px 8px;
+  }
+}
+
+/* Week Selector Styles */
+.week-selection {
+  margin-bottom: 20px;
+}
+
+.week-selection h3 {
+  margin-bottom: 15px;
+  color: #333;
+  font-size: 16px;
+}
+
+.week-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 15px;
+}
+
+.week-option {
+  padding: 15px;
+  border: 2px solid #ddd;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+}
+
+@media (max-width: 768px) {
+  .week-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+.week-option:hover:not(.disabled) {
+  border-color: #667eea;
+  background: #f8f9ff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+}
+
+.week-option.selected {
+  border-color: #667eea;
+  background: linear-gradient(135deg, #e8eaf6 0%, #f3e5f5 100%);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+}
+
+.week-option input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+
+.week-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.week-info strong {
+  font-size: 15px;
+  color: #333;
+}
+
+.week-info span {
+  font-size: 13px;
+  color: #666;
+}
+
+.week-info em {
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+
